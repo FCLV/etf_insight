@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ETF 洞察报告</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Sidebar -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-chart-line"></i>
+                    <span>ETF Insight</span>
+                </div>
+            </div>
+            <ul class="nav-menu">
+                <li class="nav-item active" data-page="dashboard">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>仪表盘</span>
+                </li>
+                <li class="nav-item" data-page="portfolio">
+                    <i class="fas fa-wallet"></i>
+                    <span>我的持仓</span>
+                </li>
+                <li class="nav-item" data-page="news">
+                    <i class="fas fa-newspaper"></i>
+                    <span>市场资讯</span>
+                </li>
+                <li class="nav-item" data-page="report">
+                    <i class="fas fa-file-alt"></i>
+                    <span>洞察报告</span>
+                </li>
+                <li class="nav-item" data-page="settings">
+                    <i class="fas fa-cog"></i>
+                    <span>设置</span>
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                <div class="api-status" id="apiStatus">
+                    <span class="status-dot disconnected"></span>
+                    <span>API 未配置</span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="top-bar">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h1 class="page-title" id="pageTitle">仪表盘</h1>
+                <div class="top-bar-actions">
+                    <span class="date-display" id="dateDisplay"></span>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <!-- Dashboard Page -->
+                <div class="page active" id="page-dashboard">
+                    <div class="dashboard-grid">
+                        <div class="card stat-card">
+                            <div class="stat-icon blue"><i class="fas fa-coins"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-label">总持仓金额</span>
+                                <span class="stat-value" id="totalValue">¥0.00</span>
+                            </div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-icon green"><i class="fas fa-list"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-label">持仓数量</span>
+                                <span class="stat-value" id="holdingCount">0</span>
+                            </div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-icon orange"><i class="fas fa-globe"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-label">覆盖市场</span>
+                                <span class="stat-value" id="marketCount">0</span>
+                            </div>
+                        </div>
+                        <div class="card stat-card">
+                            <div class="stat-icon purple"><i class="fas fa-clock"></i></div>
+                            <div class="stat-info">
+                                <span class="stat-label">上次报告</span>
+                                <span class="stat-value" id="lastReport">暂无</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dashboard-row">
+                        <div class="card flex-2">
+                            <div class="card-header">
+                                <h3>持仓概览</h3>
+                                <button class="btn btn-sm btn-primary" onclick="navigateTo('portfolio')">管理持仓</button>
+                            </div>
+                            <div class="card-body">
+                                <div id="portfolioOverview" class="portfolio-overview">
+                                    <div class="empty-state">
+                                        <i class="fas fa-plus-circle"></i>
+                                        <p>暂无持仓，点击"管理持仓"添加</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card flex-1">
+                            <div class="card-header">
+                                <h3>市场分布</h3>
+                            </div>
+                            <div class="card-body">
+                                <div id="marketDistribution" class="market-distribution">
+                                    <div class="empty-state">
+                                        <i class="fas fa-chart-pie"></i>
+                                        <p>添加持仓后显示</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>快速操作</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="quick-actions">
+                                <button class="action-btn" onclick="navigateTo('portfolio')">
+                                    <i class="fas fa-plus"></i>
+                                    <span>添加持仓</span>
+                                </button>
+                                <button class="action-btn" onclick="navigateTo('news')">
+                                    <i class="fas fa-sync"></i>
+                                    <span>刷新资讯</span>
+                                </button>
+                                <button class="action-btn" onclick="generateReport()">
+                                    <i class="fas fa-magic"></i>
+                                    <span>生成报告</span>
+                                </button>
+                                <button class="action-btn" onclick="exportReport()">
+                                    <i class="fas fa-download"></i>
+                                    <span>导出报告</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Portfolio Page -->
+                <div class="page" id="page-portfolio">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>添加 ETF 持仓</h3>
+                        </div>
+                        <div class="card-body">
+                            <form id="addHoldingForm" class="holding-form">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>市场</label>
+                                        <select id="market" required>
+                                            <option value="">选择市场</option>
+                                            <option value="A股">A股</option>
+                                            <option value="港股">港股</option>
+                                            <option value="美股">美股</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>ETF 代码</label>
+                                        <input type="text" id="etfCode" placeholder="例: 510300" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>ETF 名称</label>
+                                        <input type="text" id="etfName" placeholder="例: 沪深300ETF" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>所属行业/板块</label>
+                                        <input type="text" id="etfSector" placeholder="例: 宽基指数">
+                                    </div>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>持仓金额 (元)</label>
+                                        <input type="number" id="amount" placeholder="例: 10000" step="0.01" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>买入均价</label>
+                                        <input type="number" id="avgPrice" placeholder="可选" step="0.001">
+                                    </div>
+                                    <div class="form-group">
+                                        <label>备注</label>
+                                        <input type="text" id="note" placeholder="可选备注">
+                                    </div>
+                                    <div class="form-group btn-group-form">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-plus"></i> 添加
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>当前持仓</h3>
+                            <div class="header-actions">
+                                <button class="btn btn-sm btn-outline" onclick="importHoldings()">
+                                    <i class="fas fa-file-import"></i> 导入
+                                </button>
+                                <button class="btn btn-sm btn-outline" onclick="exportHoldings()">
+                                    <i class="fas fa-file-export"></i> 导出
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-wrapper">
+                                <table class="data-table" id="holdingsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>市场</th>
+                                            <th>代码</th>
+                                            <th>名称</th>
+                                            <th>行业/板块</th>
+                                            <th>持仓金额</th>
+                                            <th>买入均价</th>
+                                            <th>备注</th>
+                                            <th>操作</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="holdingsBody">
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div id="noHoldings" class="empty-state">
+                                <i class="fas fa-inbox"></i>
+                                <p>暂无持仓记录</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sample Data -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>快速添加示例 ETF</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="sample-etfs">
+                                <div class="sample-group">
+                                    <h4>A股热门 ETF</h4>
+                                    <div class="sample-tags">
+                                        <button class="tag-btn" onclick="quickAdd('A股','510300','沪深300ETF','宽基指数')">沪深300ETF</button>
+                                        <button class="tag-btn" onclick="quickAdd('A股','510500','中证500ETF','宽基指数')">中证500ETF</button>
+                                        <button class="tag-btn" onclick="quickAdd('A股','159915','创业板ETF','宽基指数')">创业板ETF</button>
+                                        <button class="tag-btn" onclick="quickAdd('A股','512690','酒ETF','消费')">酒ETF</button>
+                                        <button class="tag-btn" onclick="quickAdd('A股','515790','光伏ETF','新能源')">光伏ETF</button>
+                                        <button class="tag-btn" onclick="quickAdd('A股','512480','半导体ETF','科技')">半导体ETF</button>
+                                        <button class="tag-btn" onclick="quickAdd('A股','512010','医药ETF','医药')">医药ETF</button>
+                                        <button class="tag-btn" onclick="quickAdd('A股','518880','黄金ETF','贵金属')">黄金ETF</button>
+                                        <button class="tag-btn" onclick="quickAdd('A股','159869','游戏ETF','传媒')">游戏ETF</button>
+                                        <button class="tag-btn" onclick="quickAdd('A股','512660','军工ETF','军工')">军工ETF</button>
+                                        <button class="tag-btn" onclick="quickAdd('A股','515030','新能源车ETF','新能源')">新能源车ETF</button>
+                                        <button class="tag-btn" onclick="quickAdd('A股','159605','中概互联网ETF','互联网')">中概互联网ETF</button>
+                                    </div>
+                                </div>
+                                <div class="sample-group">
+                                    <h4>港股热门 ETF</h4>
+                                    <div class="sample-tags">
+                                        <button class="tag-btn" onclick="quickAdd('港股','02800','盈富基金','宽基指数')">盈富基金</button>
+                                        <button class="tag-btn" onclick="quickAdd('港股','03067','安硕恒生科技','科技')">恒生科技ETF</button>
+                                        <button class="tag-btn" onclick="quickAdd('港股','02828','恒生中国企业','宽基指数')">恒生国企ETF</button>
+                                        <button class="tag-btn" onclick="quickAdd('港股','03033','南方恒生科技','科技')">南方恒科ETF</button>
+                                    </div>
+                                </div>
+                                <div class="sample-group">
+                                    <h4>美股热门 ETF</h4>
+                                    <div class="sample-tags">
+                                        <button class="tag-btn" onclick="quickAdd('美股','SPY','SPDR标普500ETF','宽基指数')">SPY</button>
+                                        <button class="tag-btn" onclick="quickAdd('美股','QQQ','纳斯达克100ETF','科技')">QQQ</button>
+                                        <button class="tag-btn" onclick="quickAdd('美股','GLD','SPDR黄金ETF','贵金属')">GLD</button>
+                                        <button class="tag-btn" onclick="quickAdd('美股','DIA','道琼斯ETF','宽基指数')">DIA</button>
+                                        <button class="tag-btn" onclick="quickAdd('美股','ARKK','ARK创新ETF','科技')">ARKK</button>
+                                        <button class="tag-btn" onclick="quickAdd('美股','XLF','金融行业ETF','金融')">XLF</button>
+                                        <button class="tag-btn" onclick="quickAdd('美股','VWO','新兴市场ETF','新兴市场')">VWO</button>
+                                        <button class="tag-btn" onclick="quickAdd('美股','SOXX','半导体ETF','科技')">SOXX</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- News Page -->
+                <div class="page" id="page-news">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>市场资讯聚合</h3>
+                            <div class="header-actions">
+                                <select id="newsFilter" class="filter-select" onchange="filterNews()">
+                                    <option value="all">全部市场</option>
+                                    <option value="A股">A股</option>
+                                    <option value="港股">港股</option>
+                                    <option value="美股">美股</option>
+                                    <option value="宏观">宏观政策</option>
+                                    <option value="持仓相关">持仓相关</option>
+                                </select>
+                                <button class="btn btn-sm btn-primary" onclick="fetchNews()">
+                                    <i class="fas fa-sync"></i> 获取最新资讯
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div id="newsLoading" class="loading-state" style="display:none;">
+                                <div class="spinner"></div>
+                                <p>正在获取最新资讯...</p>
+                            </div>
+                            <div id="newsList" class="news-list">
+                                <div class="empty-state">
+                                    <i class="fas fa-newspaper"></i>
+                                    <p>点击"获取最新资讯"按钮加载市场新闻</p>
+                                    <p class="hint">需要在设置中配置 API Key</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>手动添加资讯/观点</h3>
+                        </div>
+                        <div class="card-body">
+                            <form id="addNewsForm" class="news-form">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>分类</label>
+                                        <select id="newsCategory" required>
+                                            <option value="A股">A股</option>
+                                            <option value="港股">港股</option>
+                                            <option value="美股">美股</option>
+                                            <option value="宏观">宏观政策</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group flex-2">
+                                        <label>标题</label>
+                                        <input type="text" id="newsTitle" placeholder="例: 特朗普发表关于黄金储备的言论" required>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>详细内容</label>
+                                    <textarea id="newsContent" rows="3" placeholder="输入详细内容或粘贴新闻摘要..." required></textarea>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label>影响评估</label>
+                                        <select id="newsSentiment">
+                                            <option value="positive">利好 📈</option>
+                                            <option value="neutral">中性 ➡️</option>
+                                            <option value="negative">利空 📉</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label>相关板块</label>
+                                        <input type="text" id="newsRelated" placeholder="例: 黄金, 贵金属">
+                                    </div>
+                                    <div class="form-group btn-group-form">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-plus"></i> 添加
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Report Page -->
+                <div class="page" id="page-report">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>生成洞察报告</h3>
+                            <div class="header-actions">
+                                <button class="btn btn-primary" onclick="generateReport()" id="genReportBtn">
+                                    <i class="fas fa-magic"></i> 生成报告
+                                </button>
+                                <button class="btn btn-outline" onclick="exportReport()" id="exportBtn" disabled>
+                                    <i class="fas fa-download"></i> 导出
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div id="reportLoading" class="loading-state" style="display:none;">
+                                <div class="spinner"></div>
+                                <p>AI 正在分析市场数据并生成洞察报告...</p>
+                                <p class="hint">这可能需要 15-30 秒</p>
+                            </div>
+                            <div id="reportContent">
+                                <div class="empty-state">
+                                    <i class="fas fa-file-alt"></i>
+                                    <p>点击"生成报告"按钮获取 AI 洞察分析</p>
+                                    <p class="hint">报告将基于您的持仓和市场资讯生成</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Report History -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>历史报告</h3>
+                        </div>
+                        <div class="card-body">
+                            <div id="reportHistory" class="report-history">
+                                <div class="empty-state small">
+                                    <i class="fas fa-history"></i>
+                                    <p>暂无历史报告</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Settings Page -->
+                <div class="page" id="page-settings">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>API 配置</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="settings-section">
+                                <p class="settings-desc">
+                                    本应用使用大语言模型 API 来获取市场资讯和生成洞察报告。支持 OpenAI 兼容接口（包括 DeepSeek、通义千问等）。
+                                </p>
+                                <div class="form-group">
+                                    <label>API 服务商</label>
+                                    <select id="apiProvider" onchange="onProviderChange()">
+                                        <option value="openai">OpenAI</option>
+                                        <option value="deepseek">DeepSeek</option>
+                                        <option value="qwen">通义千问 (DashScope)</option>
+                                        <option value="custom">自定义兼容接口</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>API Base URL</label>
+                                    <input type="text" id="apiBase" placeholder="https://api.openai.com/v1">
+                                </div>
+                                <div class="form-group">
+                                    <label>API Key</label>
+                                    <div class="input-with-action">
+                                        <input type="password" id="apiKey" placeholder="sk-...">
+                                        <button class="btn btn-sm btn-outline" onclick="toggleApiKeyVisibility()">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label>模型名称</label>
+                                    <input type="text" id="modelName" placeholder="gpt-4o-mini">
+                                </div>
+                                <div class="form-actions">
+                                    <button class="btn btn-primary" onclick="saveApiConfig()">
+                                        <i class="fas fa-save"></i> 保存配置
+                                    </button>
+                                    <button class="btn btn-outline" onclick="testApiConnection()">
+                                        <i class="fas fa-plug"></i> 测试连接
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>数据管理</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="settings-section">
+                                <div class="form-actions">
+                                    <button class="btn btn-outline" onclick="exportAllData()">
+                                        <i class="fas fa-download"></i> 导出所有数据
+                                    </button>
+                                    <button class="btn btn-outline" onclick="importAllData()">
+                                        <i class="fas fa-upload"></i> 导入数据
+                                    </button>
+                                    <button class="btn btn-danger" onclick="clearAllData()">
+                                        <i class="fas fa-trash"></i> 清空所有数据
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>使用说明</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="instructions">
+                                <div class="instruction-step">
+                                    <div class="step-number">1</div>
+                                    <div class="step-content">
+                                        <h4>配置 API</h4>
+                                        <p>填入您的 LLM API Key（推荐使用 DeepSeek，性价比高）。所有数据仅存储在浏览器本地。</p>
+                                    </div>
+                                </div>
+                                <div class="instruction-step">
+                                    <div class="step-number">2</div>
+                                    <div class="step-content">
+                                        <h4>添加持仓</h4>
+                                        <p>在"我的持仓"页面添加您持有的 A股/港股/美股 ETF 及持仓金额。</p>
+                                    </div>
+                                </div>
+                                <div class="instruction-step">
+                                    <div class="step-number">3</div>
+                                    <div class="step-content">
+                                        <h4>获取资讯</h4>
+                                        <p>在"市场资讯"页面获取 AI 聚合的最新市场新闻，也可手动添加您关注的资讯。</p>
+                                    </div>
+                                </div>
+                                <div class="instruction-step">
+                                    <div class="step-number">4</div>
+                                    <div class="step-content">
+                                        <h4>生成报告</h4>
+                                        <p>在"洞察报告"页面生成综合分析，包含持仓建议和新行业投资机会。</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal-overlay" id="editModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>编辑持仓</h3>
+                <button class="modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editHoldingForm">
+                    <input type="hidden" id="editId">
+                    <div class="form-group">
+                        <label>市场</label>
+                        <select id="editMarket" required>
+                            <option value="A股">A股</option>
+                            <option value="港股">港股</option>
+                            <option value="美股">美股</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>ETF 代码</label>
+                        <input type="text" id="editCode" required>
+                    </div>
+                    <div class="form-group">
+                        <label>ETF 名称</label>
+                        <input type="text" id="editName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>行业/板块</label>
+                        <input type="text" id="editSector">
+                    </div>
+                    <div class="form-group">
+                        <label>持仓金额</label>
+                        <input type="number" id="editAmount" step="0.01" required>
+                    </div>
+                    <div class="form-group">
+                        <label>买入均价</label>
+                        <input type="number" id="editAvgPrice" step="0.001">
+                    </div>
+                    <div class="form-group">
+                        <label>备注</label>
+                        <input type="text" id="editNote">
+                    </div>
+                    <div class="form-actions">
+                        <button type="button" class="btn btn-outline" onclick="closeEditModal()">取消</button>
+                        <button type="submit" class="btn btn-primary">保存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Hidden file input -->
+    <input type="file" id="fileInput" style="display:none" accept=".json">
+
+    <script src="app.js"></script>
+</body>
+</html>
